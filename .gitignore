@@ -1,19 +1,18 @@
-cat > .gitignore <<'EOF'
 # Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
-backend/.venv/
 
 # Environment variables and secrets
 .env
-*.env
+.env.*
 !.env.example
+!**/.env.example
 
 # Local databases and generated data
-backend/data/
-backend/chroma_db/
+/backend/data/
+/backend/chroma_db/
 
 # Testing
 .pytest_cache/
@@ -24,4 +23,3 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
-EOF
