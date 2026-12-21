@@ -68,3 +68,56 @@ async def check_refund_eligibility(
             "amount": transaction["amount"],
             "days_since_transaction": days_since_transaction,
         }
+
+
+async def process_refund(
+    customer_id: int,
+    transaction_id: int,
+    as_of: date | None = None,
+):
+    """Simulate processing a refund for an eligible transaction."""
+
+    # First, check whether the transaction qualifies.
+    eligibility = await check_refund_eligibility(
+        customer_id=customer_id,
+        transaction_id=transaction_id,
+        as_of=as_of,
+    )
+
+    if not eligibility["eligible"]:
+        return {
+            "processed": False,
+            "reason": eligibility["reason"],
+        }
+
+    async for db in get_db():
+
+        # Only update a transaction that is still successful
+        # and belongs to this customer.
+        cursor = await db.execute(
+            """
+            UPDATE transactions
+            SET status = 'refunded'
+            WHERE id = ?
+              AND customer_id = ?
+              AND status = 'successful'
+            """,
+            (transaction_id, customer_id),
+        )
+
+        if cursor.rowcount != 1:
+            await db.rollback()
+            return {
+                "processed": False,
+                "reason": "Transaction is no longer eligible for refund",
+            }
+
+        await db.commit()
+
+        return {
+            "processed": True,
+            "transaction_id": transaction_id,
+            "amount": eligibility["amount"],
+            "status": "refunded",
+            "message": "Refund successfully processed",
+        }    
